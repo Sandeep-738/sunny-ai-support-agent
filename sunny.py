@@ -1,3 +1,4 @@
+import os
 import json
 import math
 import re
@@ -6,6 +7,7 @@ from openai import OpenAI
 client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
 
 MODEL = "qwen2.5:7b"
+MAX_STEPS = 4      # 🛑 safety limit: max rounds of hands per customer message
 
 # 📒 THE NOTEBOOK (RAG)
 EMBED_MODEL = "nomic-embed-text"
@@ -23,7 +25,9 @@ def closeness(a, b):
     return dot / (size_a * size_b)
 
 # Read the notebook and make the map ONCE, when Sunny starts
-with open("knowledge.txt", encoding="utf-8") as f:
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, "knowledge.txt"), encoding="utf-8") as f:
+# with open("knowledge.txt", encoding="utf-8") as f:
     PAGES = [p.strip() for p in f.read().split("\n\n") if p.strip()]
 PAGE_LOCATIONS = [embed(p, kind="document") for p in PAGES]
 
@@ -36,10 +40,10 @@ def search(text, top_k=2):
     return [page for score, page in scored[:top_k] if score >= MIN_SCORE]
     
 # 🔍 What should we search for? The last 2 customer messages.
-'''def search_text(state):
-    user_msgs = [m["content"] for m in state["messages"]
-                 if isinstance(m, dict) and m.get("role") == "user"]
-    return " ".join(user_msgs[-2:])'''
+#def search_text(state):
+ #   user_msgs = [m["content"] for m in state["messages"]
+  #               if isinstance(m, dict) and m.get("role") == "user"]
+   # return " ".join(user_msgs[-2:])
     
 # ✨ Turn the customer's message into a clear English search question
 def rewrite_for_search(state):
@@ -100,6 +104,23 @@ def cancel_order(order_id):
     if order["status"] in ["Shipped", "Delivered"]:
         return {"error": "Too late to cancel, order already " + order["status"]}
     return {"error": "Order is already " + order["status"]}
+
+# 🔒 Did Sunny's LAST reply ask the customer to confirm a cancel?
+def last_bot_asked_to_cancel(state):
+    bot_msgs = [m["content"].lower() for m in state["messages"]
+                if isinstance(m, dict) and m.get("role") == "assistant" and m.get("content")]
+    return bool(bot_msgs) and "sure" in bot_msgs[-1] and "cancel" in bot_msgs[-1]
+
+# 🔒 Cancel ONLY after the customer was asked first
+def guarded_cancel(state, order_id):
+    oid = str(order_id)
+    order = ORDERS.get(oid)
+    if order is None or order["status"] != "Packing":
+        return cancel_order(oid)          # can't be cancelled anyway → no question needed
+    if last_bot_asked_to_cancel(state):
+        return cancel_order(oid)          # ✅ customer already got the question
+    return {"error": "NOT cancelled yet. First tell the customer the order is still being "
+                     "packed and ask: 'Are you sure you want to cancel?'"}
 
 # 🙋 Manager hand: save a ticket to the file
 def save_ticket(ticket):
@@ -290,14 +311,24 @@ def reply(question, state):
     
     hands = {
         "get_order_status": get_order_status,
-        "cancel_order": cancel_order,
+        "cancel_order": lambda **args: guarded_cancel(state, **args),
         "call_manager": lambda **args: call_manager(state, **args),
     }
 
     response = ask_brain(state, pages)
     msg = response.choices[0].message
+    steps = 0
+    state["trace"] = []                         # 👀 a diary of what the agent did
 
-    if msg.tool_calls:
+    while msg.tool_calls:                       # 🔁 THE AGENT LOOP
+        steps += 1
+        if steps > MAX_STEPS:                   # 🛑 too many rounds: stop and get help
+            result = call_manager(state, "Agent loop hit step limit", question)
+            answer = (f"This needs a closer look. I've created ticket {result['ticket_id']}. "
+                      f"{result['message']}")
+            messages.append({"role": "assistant", "content": answer})
+            return answer
+
         messages.append(msg.model_dump(exclude_none=True))
         for call in msg.tool_calls:
             hand = hands.get(call.function.name)
@@ -309,11 +340,14 @@ def reply(question, state):
                     result = hand(**args)
                 else:
                     result = {"error": "Unknown tool"}
-            except Exception as e:                       # never trust the brain!
+            except Exception as e:
                 result = {"error": f"Tool failed: {e}"}
+
+            state["trace"].append(f"Step {steps}: {call.function.name}({args}) → {result}")
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(result)})
-        response = ask_brain(state, pages)
+
+        response = ask_brain(state, pages)      # 🧠 think again with the new results
         msg = response.choices[0].message
 
     answer = msg.content or ""

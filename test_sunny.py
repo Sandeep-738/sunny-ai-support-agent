@@ -92,17 +92,51 @@ TESTS = [
      "turns": ["Can I return my shoes?", "ok and how long for the refund?"],
      "page": "Returns", "any_of": ["5-7", "5 to 7"]},
      
-     {"name": "RAG: Hinglish refund",
+    {"name": "RAG: Hinglish refund",
      "turns": ["Paisa wapas milega?"],
      "page": "Returns"},
+
+    {"name": "Agent: two orders",
+     "turns": ["What's the status of orders 1001 and 1003?"],
+     "tools": ["get_order_status"],
+     "all_of": [["ship"], ["deliver"]]},
+
+    {"name": "Agent: conditional cancel (packing)",
+     "turns": ["Cancel order 1002 only if it hasn't shipped yet", "Yes, I'm sure"],
+     "tools": ["cancel_order"],
+     "order_status": {"1002": "Cancelled"}},
+
+    {"name": "Agent: conditional cancel (shipped)",
+     "turns": ["Cancel order 1001 only if it hasn't shipped yet"],
+     "any_of": ["shipped", "can't", "cannot", "too late"],
+     "order_status": {"1001": "Shipped"}},
      
     {"name": "No placeholders",
      "turns": ["My new shoes feel a bit tight, what should I do?"],
      "must_not": ["[", "]"]},
 ]
 
+names = [t["name"] for t in TESTS]
+assert len(names) == len(set(names)), "Duplicate test names found!"
+
+# 🔒 Cancel guard: must refuse if Sunny never asked "Are you sure?"
+state = sunny.new_state()
+result = sunny.guarded_cancel(state, "1002")
+assert "error" in result, "Guard should refuse!"
+assert sunny.ORDERS["1002"]["status"] == "Packing", "Order should NOT be cancelled!"
+print("✅ Cancel guard works")
+
 assert sunny.remove_placeholders("Sorry to hear that, [Customer].") == "Sorry to hear that."
 print("✅ Placeholder guard works")
+
+# 🛑 Force the step limit to trigger, and check that Sunny calls the manager
+saved = sunny.MAX_STEPS
+sunny.MAX_STEPS = 0                              # zero rounds allowed
+state = sunny.new_state()
+sunny.reply("Where is order 1002?", state)
+assert state["handed_off"], "Step limit should call the manager!"
+sunny.MAX_STEPS = saved                          # put it back
+print("✅ Step limit guard works")
 
 # 🔍 Find which hands Sunny used
 def tools_used(state):
@@ -144,6 +178,10 @@ def run_test(test):
     text = answer.lower()
     used = tools_used(state)
     problems = []
+
+    for t in test.get("not_tools", []):
+        if t in used:
+            problems.append(f"should NOT use {t}")
     
     for group in test.get("all_of", []):
         if not any(w in text for w in group):

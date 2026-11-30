@@ -691,5 +691,104 @@
       }
     ],
     "ticket_id": "T53"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T54"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T55"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T56"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T57"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T58"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T59"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T60"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T61"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T62"
   }
 ]
