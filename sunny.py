@@ -1,3 +1,6 @@
+import time
+import uuid
+import datetime
 import os
 import json
 import math
@@ -7,7 +10,10 @@ from openai import OpenAI
 client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
 
 MODEL = "qwen2.5:7b"
+HELPER_MODEL = "qwen2.5:3b"     # 🧩 small, fast brain for simple jobs
 MAX_STEPS = 4      # 🛑 safety limit: max rounds of hands per customer message
+LOGGING = True                  # 📜 turn the diary on/off
+LOG_FILE = "chat_logs.jsonl"
 
 # 📒 THE NOTEBOOK (RAG)
 EMBED_MODEL = "nomic-embed-text"
@@ -77,8 +83,19 @@ Reply with only the question or NONE."""},
             {"role": "user", "content": convo},
         ],
         temperature=0,
+        max_tokens=40,
     )
     return r.choices[0].message.content.strip()
+
+# ✂️ Keep only recent messages, starting at a customer message
+def recent_messages(state, keep=12):
+    msgs = state["messages"][1:]                   # skip the old system message
+    if len(msgs) <= keep:
+        return msgs
+    cut = len(msgs) - keep
+    while cut < len(msgs) and not (isinstance(msgs[cut], dict) and msgs[cut].get("role") == "user"):
+        cut += 1                                   # move forward to a customer message
+    return msgs[cut:]
 
 # 🏪 Pretend shop database
 ORDERS = {
@@ -144,8 +161,36 @@ def call_manager(state, reason, summary):
     }
     ticket_id = save_ticket(ticket)
     state["handed_off"] = True
+    state["handoff_reason"] = reason
     return {"ticket_id": ticket_id,
             "message": "A team member will contact you within 2 hours."}
+
+# 🔐 Hide private info before writing to the diary
+def mask_private(text):
+    text = re.sub(r"\b\d{10}\b", "[PHONE]", text)        # 10-digit phone numbers
+    text = re.sub(r"\S+@\S+\.\S+", "[EMAIL]", text)      # emails
+    return text
+
+# 📜 Write one line in the diary for each customer message
+def log_turn(state, question, answer, seconds, was_handed_off):
+    if not LOGGING:
+        return
+    record = {
+        "time": datetime.datetime.now().isoformat(timespec="seconds"),
+        "session": state["session_id"],
+        "turn": state["turn"],
+        "question": mask_private(question),
+        "search": state.get("last_search"),
+        "pages": [p.split(":")[0] for p in state.get("last_pages", [])],   # just page names
+        "trace": state.get("trace", []),
+        "answer": mask_private(answer),
+        "new_handoff": state["handed_off"] and not was_handed_off,
+        "handoff_reason": state.get("handoff_reason"),
+        "seconds": round(seconds, 1),
+        "timings": state.get("timings", {}),
+    }
+    with open(LOG_FILE, "a", encoding="utf-8") as f:          # "a" = add at the end
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 # 🕵️ Did the CUSTOMER really say this order number?
 def customer_said(state, order_id):
@@ -184,6 +229,8 @@ Never use placeholders like [Customer's Name]. If you don't know the customer's 
 - We sell ONLY shoes (sports shoes, sandals, formal shoes). We do NOT sell bags, clothes, or anything else.
 - We are an online-only shop. We have NO physical stores in any city.
 - If a customer asks about a product or place not listed here, say we don't have it.
+- If the customer asks for something unrelated to shoes (like jokes, weather,
+  or general knowledge), politely say you can only help with Sunny Shoes questions.
 
 ## Answering shop questions
 - For shop questions (delivery, returns, refunds, sizes, payment, warranty, gift cards),
@@ -221,7 +268,7 @@ def needs_manager(text):
 # 🎯 One job only: detect upset customers
 def is_upset(text):
     r = client.chat.completions.create(
-        model=MODEL,
+        model=HELPER_MODEL,
         messages=[
             {"role": "system", "content": """You detect upset customers. Reply with only YES or NO.
 Normal requests are NOT upset, even if they are short, direct, or in Hinglish.
@@ -237,6 +284,7 @@ Examples:
             {"role": "user", "content": f"Message: {text}"},
         ],
         temperature=0,
+        max_tokens=3,
     )
     return "YES" in r.choices[0].message.content.upper()
     
@@ -251,6 +299,8 @@ def new_state():
         "messages": [{"role": "system", "content": RULE_CARD}],
         "handed_off": False,
         "dont_know": 0,          # 🤷 homework #3 counter
+        "session_id": uuid.uuid4().hex[:8],   # 🆔 like "a3f9c21b"
+        "turn": 0,                            # 🔢 message number in this chat
     }
     
 # 🧠 Ask the brain with a FRESH rule card + found pages
@@ -266,17 +316,25 @@ def ask_brain(state, pages):
         )
     return client.chat.completions.create(
         model=MODEL,
-        messages=[{"role": "system", "content": system}] + state["messages"][1:],
+        messages=[{"role": "system", "content": system}] + recent_messages(state),
         tools=TOOLS,
         temperature=0,
+        max_tokens=300,
     )
     
 # 🔒 Remove placeholders like [Customer] or [Customer's Name]
 def remove_placeholders(text):
     return re.sub(r",?\s*\[[^\]]*\]", "", text)
 
+# ⏱️ Run a function and record how long it took
+def timed(state, label, fn, *args, **kwargs):
+    t = time.time()
+    result = fn(*args, **kwargs)
+    state.setdefault("timings", {})[label] = state.get("timings", {}).get(label, 0) + round(time.time() - t, 1)
+    return result
+
 # 🧠 THE BRAIN: question in, answer out
-def reply(question, state):
+def _reply(question, state):
     if state["handed_off"]:
         return "You're connected to our team. They'll reply soon! 🙏"
 
@@ -287,7 +345,7 @@ def reply(question, state):
     reason = None
     if needs_manager(question):
         reason = "Safety net: danger word"
-    elif is_upset(question):
+    elif timed(state, "upset", is_upset, question):
         reason = "Upset detector"
 
     if reason:
@@ -299,13 +357,13 @@ def reply(question, state):
     
     # 📒 Search the notebook
     # pages = search(search_text(state))
-    search_question = rewrite_for_search(state)
+    search_question = timed(state, "rewrite", rewrite_for_search, state)
     if search_question.upper().strip(" .") == "NONE":
         # pages = []                                   # 🚪 escape door: no search needed
         # 🛡️ Rewriter says "not a shop question". Double-check with the original message.
-        pages = search(question)
+        pages = timed(state, "search", search, question)
     else:
-        pages = search(search_question)
+        pages = timed(state, "search", search, search_question)
     state["last_pages"] = pages          # 👀 saved so tests can check it
     state["last_search"] = search_question     # 👀 so you can see what was searched
     
@@ -315,7 +373,7 @@ def reply(question, state):
         "call_manager": lambda **args: call_manager(state, **args),
     }
 
-    response = ask_brain(state, pages)
+    response = timed(state, "brain", ask_brain, state, pages)
     msg = response.choices[0].message
     steps = 0
     state["trace"] = []                         # 👀 a diary of what the agent did
@@ -347,7 +405,7 @@ def reply(question, state):
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(result)})
 
-        response = ask_brain(state, pages)      # 🧠 think again with the new results
+        response = timed(state, "brain", ask_brain, state, pages)     # 🧠 think again with the new results
         msg = response.choices[0].message
 
     answer = msg.content or ""
@@ -363,4 +421,19 @@ def reply(question, state):
             result = call_manager(state, "Bot could not answer twice", question)
             answer += f"\n\nI've created ticket {result['ticket_id']} for you. {result['message']}"
 
+    return answer
+
+# 🎁 The wrapper: prepare → run Sunny → write the diary
+def reply(question, state):
+    state["turn"] = state.get("turn", 0) + 1
+    state.setdefault("session_id", uuid.uuid4().hex[:8])
+    state["last_pages"] = []             # 🧹 clear last turn's info
+    state["last_search"] = None
+    state["trace"] = []
+    state["timings"] = {}
+    was_handed_off = state["handed_off"]
+
+    start = time.time()
+    answer = _reply(question, state)     # 🧠 the real work
+    log_turn(state, question, answer, time.time() - start, was_handed_off)
     return answer

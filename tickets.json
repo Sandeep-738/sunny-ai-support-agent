@@ -790,5 +790,258 @@
       }
     ],
     "ticket_id": "T62"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T63"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T64"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T65"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T66"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T67"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T68"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T69"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T70"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T71"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T72"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T73"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T74"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T75"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T76"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T77"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T78"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T79"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T80"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T81"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T82"
+  },
+  {
+    "reason": "Agent loop hit step limit",
+    "summary": "Where is order 1002?",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "Where is order 1002?"
+      }
+    ],
+    "ticket_id": "T83"
+  },
+  {
+    "reason": "Safety net: danger word",
+    "summary": "I want to talk to a manager",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I want to talk to a manager"
+      }
+    ],
+    "ticket_id": "T84"
+  },
+  {
+    "reason": "Upset detector",
+    "summary": "I've waited 3 weeks and nobody helps me, I'm so frustrated",
+    "last_messages": [
+      {
+        "role": "user",
+        "content": "I've waited 3 weeks and nobody helps me, I'm so frustrated"
+      }
+    ],
+    "ticket_id": "T85"
   }
 ]
