@@ -157,6 +157,13 @@ debug_one.py      # Replays a test's turns with search, pages, trace and timings
 
 ---
 
+## 📚 Learning path
+
+The `lessons/` folder shows how Sunny was built step by step:
+a basic model call → rule card → memory → RAG → tools → human handoff → agent loop.
+
+---
+
 ## 🗺️ Roadmap
 
 - [ ] Chroma vector database for larger knowledge bases
