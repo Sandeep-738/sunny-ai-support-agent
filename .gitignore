@@ -1,3 +1,4 @@
 chat_logs.jsonl
 tickets.json
 __pycache__/
+chroma_db/

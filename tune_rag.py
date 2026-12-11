@@ -23,10 +23,5 @@ for q in questions:
         print(f"{q:30} → NONE 🚪 (no search)")
         continue
 
-    qv = sunny.embed(rewritten)
-    scores = sorted(
-        ((round(sunny.closeness(qv, loc), 2), page[:25]) for loc, page in
-         zip(sunny.PAGE_LOCATIONS, sunny.PAGES)),
-        reverse=True,
-    )
-    print(f"{q:30} → {rewritten:40} → {scores[:2]}")
+    scores = [(round(s, 2), page[:25]) for s, page in sunny.search_with_scores(rewritten)]
+    print(f"{q:30} → {rewritten:40} → {scores}")

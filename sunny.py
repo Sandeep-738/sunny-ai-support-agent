@@ -19,37 +19,27 @@ LOG_FILE = "chat_logs.jsonl"
 EMBED_MODEL = "nomic-embed-text"
 MIN_SCORE = 0.60      # 🎚️ pages less similar than this are ignored (we'll tune it!)
 
+# Read the notebook and make the map ONCE, when Sunny starts
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 def embed(text, kind="query"):
     prefix = "search_query: " if kind == "query" else "search_document: "
     r = client.embeddings.create(model=EMBED_MODEL, input=prefix + text)
     return r.data[0].embedding
 
-def closeness(a, b):
-    dot = sum(x * y for x, y in zip(a, b))
-    size_a = math.sqrt(sum(x * x for x in a))
-    size_b = math.sqrt(sum(y * y for y in b))
-    return dot / (size_a * size_b)
+from knowledge_index import load_index
 
-# Read the notebook and make the map ONCE, when Sunny starts
-HERE = os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(HERE, "knowledge.txt"), encoding="utf-8") as f:
-# with open("knowledge.txt", encoding="utf-8") as f:
-    PAGES = [p.strip() for p in f.read().split("\n\n") if p.strip()]
-PAGE_LOCATIONS = [embed(p, kind="document") for p in PAGES]
+INDEX = load_index(embed)        # 📖 open (or build) the catalog once, at startup
+
+# 🔍 Ask the database for the closest pages, with their scores
+def search_with_scores(text, top_k=2):
+    r = INDEX.query(query_embeddings=[embed(text)], n_results=top_k)
+    docs = r["documents"][0]
+    distances = r["distances"][0]
+    return [(1 - d, doc) for d, doc in zip(distances, docs)]   # distance → similarity
 
 def search(text, top_k=2):
-    q = embed(text)
-    scored = sorted(
-        ((closeness(q, loc), page) for loc, page in zip(PAGE_LOCATIONS, PAGES)),
-        reverse=True,
-    )
-    return [page for score, page in scored[:top_k] if score >= MIN_SCORE]
-    
-# 🔍 What should we search for? The last 2 customer messages.
-#def search_text(state):
- #   user_msgs = [m["content"] for m in state["messages"]
-  #               if isinstance(m, dict) and m.get("role") == "user"]
-   # return " ".join(user_msgs[-2:])
+    return [doc for score, doc in search_with_scores(text, top_k) if score >= MIN_SCORE]
     
 # ✨ Turn the customer's message into a clear English search question
 def rewrite_for_search(state):
@@ -356,7 +346,6 @@ def _reply(question, state):
         return answer
     
     # 📒 Search the notebook
-    # pages = search(search_text(state))
     search_question = timed(state, "rewrite", rewrite_for_search, state)
     if search_question.upper().strip(" .") == "NONE":
         # pages = []                                   # 🚪 escape door: no search needed

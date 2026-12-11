@@ -15,7 +15,7 @@ Sunny answers questions from the shop's help pages, checks and cancels orders, u
 
 | Feature | How it works |
 |---|---|
-| 📒 **RAG over help pages** | `nomic-embed-text` embeddings + cosine similarity, with a tuned relevance threshold |
+| 📒 **RAG over help pages** | `nomic-embed-text` embeddings stored in a persistent Chroma index, cosine similarity with a tuned relevance threshold, auto-rebuild when pages change |
 | 🌏 **Hinglish support** | An LLM query rewriter turns any message into a clear English search question before retrieval |
 | ✋ **Tool calling** | `get_order_status`, `cancel_order`, `call_manager` |
 | 🔁 **Agent loop** | Think → act → observe → repeat, with a hard step limit |
@@ -146,11 +146,13 @@ Summarizes logged chats (handoffs, "didn't know" answers, slow turns, shop quest
 sunny.py          # The agent: rules, RAG, tools, guards, agent loop, logging
 app.py            # Streamlit chat UI
 knowledge.txt     # Help pages (one page per blank-line-separated block)
+knowledge_index.py  # Builds and loads the Chroma vector index (auto-rebuilds when knowledge.txt changes)
 test_sunny.py     # Evaluation suite
 review_logs.py    # Finds struggles in chat_logs.jsonl and suggests tests
 tune_rag.py       # Prints retrieval scores to tune the relevance threshold
 debug_agent.py    # Replays a conversation and prints the tool trace
 debug_one.py      # Replays a test's turns with search, pages, trace and timings
+lessons/            # Step-by-step files showing how Sunny was built
 ```
 
 `chat_logs.jsonl` and `tickets.json` contain customer data and are git-ignored.
@@ -166,7 +168,7 @@ a basic model call → rule card → memory → RAG → tools → human handoff 
 
 ## 🗺️ Roadmap
 
-- [ ] Chroma vector database for larger knowledge bases
+- [x] Chroma vector database for larger knowledge bases
 - [ ] FastAPI backend so any channel (web, WhatsApp, mobile) can use the same agent
 - [ ] SQLite for orders and tickets
 - [ ] Hosted model option for production-level speed
